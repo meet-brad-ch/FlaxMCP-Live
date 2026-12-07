@@ -78,9 +78,9 @@ public sealed class EditorScreenshotTools
             throw new McpException($"Screenshot output directory does not exist: {directory}");
         }
 
-        CheckRange(width, MinSize, MaxSize, nameof(width));
-        CheckRange(height, MinSize, MaxSize, nameof(height));
-        CheckRange(warmUpFrames, 1, MaxWarmUpFrames, nameof(warmUpFrames));
+        ToolArgumentChecks.CheckRange(width, MinSize, MaxSize, nameof(width));
+        ToolArgumentChecks.CheckRange(height, MinSize, MaxSize, nameof(height));
+        ToolArgumentChecks.CheckRange(warmUpFrames, 1, MaxWarmUpFrames, nameof(warmUpFrames));
         string? camera = null;
         if (!string.IsNullOrWhiteSpace(cameraId))
         {
@@ -88,19 +88,5 @@ public sealed class EditorScreenshotTools
         }
 
         return _client.CaptureCameraScreenshotAsync(resolvedPath, width, height, camera, warmUpFrames, cancellationToken);
-    }
-
-    /// <summary>Checks that a value lies in a range.</summary>
-    /// <param name="value">The value.</param>
-    /// <param name="min">The smallest allowed value.</param>
-    /// <param name="max">The largest allowed value.</param>
-    /// <param name="name">The parameter's name, for the message.</param>
-    /// <exception cref="McpException">The value is out of range.</exception>
-    private static void CheckRange(int value, int min, int max, string name)
-    {
-        if (value < min || value > max)
-        {
-            throw new McpException($"{name} {value} is out of range: it must be {min}..{max}.");
-        }
     }
 }

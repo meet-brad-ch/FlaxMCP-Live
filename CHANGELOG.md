@@ -6,6 +6,45 @@ a minor version adds tools, and a patch version never changes tools. Before 1.0,
 
 ## [Unreleased]
 
+## [1.2.0]
+
+### Added
+- Profiling: `editor_frame_stats` (update, physics, draw and GPU times, draw calls, memory) and `editor_gpu_profile`
+  (the GPU time of each render pass, slowest first). Both enable the engine profiler for at most 300 frames or 3 s,
+  then set it back.
+- `logs_shader_errors`: the shader and material compile errors of the newest log, each with the compiler's lines.
+- Editor control: `editor_undo`, `editor_redo`, `editor_get_viewport`, `editor_set_viewport`, `editor_focus_actor`,
+  `editor_windows`, `editor_select_window`.
+- Scenes: `editor_create_scene`, `editor_load_scene_additive`, `editor_unload_scene`, `editor_save_scene_as`.
+- Actors and prefabs: `editor_set_actor_tag`, `editor_remove_script`, `editor_create_collider` (sphere, capsule,
+  mesh), `editor_spawn_prefab`, `editor_create_prefab`.
+- Content: `content_create_folder`, `content_move`, `content_delete` and `content_reimport`, through the editor's
+  content database.
+- Import: `editor_import_assets` and `editor_import_status`. An optional texture type keeps a PNG's alpha, which the
+  engine's default drops.
+- World queries in the editor's physics scene, in edit mode too: `editor_raycast`, `editor_overlap`,
+  `editor_terrain_info`, `editor_terrain_height`.
+- `batch_execute` (toolset `batch`): several tool calls in one request, in order. It stops at the first failure and
+  calls only the tools that the server registered.
+- `REQUIREMENTS.md`: every tool's requirements, with the trace to its unit tests and live steps.
+  `tools/requirements_check.py` checks the form and the trace in CI.
+- `tools/live_acceptance.py`: a live run of every live requirement against an editor on a copy of the official Flax
+  sample GraphicsFeaturesTour, made by `tools/acceptance_project.py`. For developers of this repository only.
+
+### Fixed
+- `editor_save` returned before the editor wrote the scene files. It now waits for each scene's saved event.
+- `editor_screenshot` returned while the engine still wrote the PNG. It now waits until the file is closed.
+- `editor_modify_actor` and `editor_add_script` recorded no Undo step. They now record one, as the other actor
+  changes do.
+- `editor_open_scene` with unsaved changes in an open scene opened the editor's modal question, which blocked every
+  later request. It now fails with the reason.
+- `build_check_scripts` read the module files in the file system's order, so a module cycle's error could name
+  another module of the cycle on Linux. It now reads them in a fixed order.
+
+### Changed
+- The bridge protocol is 28. Update the server and the editor plugin together: a server and a plugin of different
+  versions refuse to talk.
+
 ## [1.1.4]
 
 ### Fixed

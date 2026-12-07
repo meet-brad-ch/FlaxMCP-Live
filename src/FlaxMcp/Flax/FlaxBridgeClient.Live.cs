@@ -170,7 +170,8 @@ public sealed partial class FlaxBridgeClient : IFlaxGameCommandClient, IFlaxEdit
     [
         "ping", "scene_graph", "get_selection", "actor_details", "static_model_details", "material_details",
         "box_collider_details", "play_mode_state", "compile_status", "host_status", "game_commands", "events_since",
-        "find_actors", "get_member",
+        "find_actors", "get_member", "frame_stats", "gpu_profile", "get_viewport", "windows", "import_status", "raycast", "overlap",
+        "terrain_info", "terrain_height",
     ];
 
     /// <summary>The longest wait for the editor to reach a requested play mode state.</summary>

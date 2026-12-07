@@ -14,6 +14,8 @@ public sealed class ToolsetsLiveTests
         var types = Toolsets.Resolve("editor");
 
         Assert.Equal([typeof(ServerInfoTool), typeof(EditorTools), typeof(EditorLiveTools), typeof(EditorObjectTools),
-            typeof(EditorScreenshotTools)], types);
+            typeof(EditorScreenshotTools), typeof(EditorProfileTools), typeof(EditorControlTools),
+            typeof(EditorSceneTools), typeof(EditorActorTools), typeof(EditorImportTools),
+            typeof(EditorWorldTools)], types);
     }
 }

@@ -24,7 +24,7 @@ namespace FlaxMcpBridge.Editor;
 /// </summary>
 internal sealed partial class PipeBridgeServer : IDisposable
 {
-    private const int ProtocolVersion = 22;
+    private const int ProtocolVersion = 28;
     private const int MaxSceneGraphDepth = 32;
     private const int MaxSceneGraphNodes = 500;
     private const double AssetLoadTimeoutMilliseconds = 3500;
@@ -373,7 +373,8 @@ internal sealed partial class PipeBridgeServer : IDisposable
 
             var actor = Level.FindActor(id) ??
                 throw new KeyNotFoundException($"Actor '{actorId}' is not loaded in the editor.");
-            actor.Transform = ReadTransform(transform);
+            var newTransform = ReadTransform(transform);
+            FlaxEditor.Editor.Instance.SceneEditing.Undo.RecordAction(actor, "Modify actor", () => actor.Transform = newTransform);
             if (actor.Scene is { } scene)
             {
                 FlaxEditor.Editor.Instance.Scene.MarkSceneEdited(scene);
@@ -1528,10 +1529,7 @@ internal sealed partial class PipeBridgeServer : IDisposable
 
     private static Task<object> SaveAsync()
     {
-        return InvokeOnUpdateAsync(() =>
-        {
-            return SaveAllScenes();
-        });
+        return SaveAllScenesAsync();
     }
 
     private static async Task<object> SetPlayModeAsync(string action)
@@ -1589,6 +1587,7 @@ internal sealed partial class PipeBridgeServer : IDisposable
 
     private static async Task<object> CaptureScreenshotAsync(string path)
     {
+        DeleteOldScreenshot(path);
         var captureQueued = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
         OnMainThread(() =>
         {
@@ -1619,18 +1618,8 @@ internal sealed partial class PipeBridgeServer : IDisposable
             }
         });
         await captureQueued.Task;
-
-        // Capture is queued for the end of the frame by the engine; poll briefly for the file.
-        for (var i = 0; i < 20; i++)
-        {
-            await Task.Delay(100);
-            if (File.Exists(path) && new FileInfo(path).Length > 0)
-            {
-                return new { path, bytes = new FileInfo(path).Length };
-            }
-        }
-
-        throw new IOException("Screenshot file was not produced within 2 seconds of the viewport capture request.");
+        long bytes = await WaitForFileAsync(path);
+        return new { path, bytes };
     }
 
     private static async Task<object> ExecuteCSharpAsync(string code)

@@ -42,3 +42,9 @@ Thumbs.db
 
 ## Published server (tools/publish.sh)
 .publish/
+
+## Python
+__pycache__/
+
+## The live acceptance project (tools/acceptance_project.py)
+.acceptance/

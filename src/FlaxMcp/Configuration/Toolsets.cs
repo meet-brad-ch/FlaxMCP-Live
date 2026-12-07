@@ -17,7 +17,8 @@ public static class Toolsets
         ["editor"] = typeof(EditorTools),
         ["game"] = typeof(GameTools),
         ["events"] = typeof(EditorEventTools),
-        ["jobs"] = typeof(JobTools)
+        ["jobs"] = typeof(JobTools),
+        ["batch"] = typeof(BatchTools)
     };
 
     public static IReadOnlyCollection<string> Names => Registry.Keys;

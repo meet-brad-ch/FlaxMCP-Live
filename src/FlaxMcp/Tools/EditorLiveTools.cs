@@ -36,7 +36,7 @@ public sealed class EditorLiveTools
     /// <exception cref="McpException">The compile is still running after its deadline, or failed.</exception>
     [McpServerTool(Name = "editor_compile", UseStructuredContent = true)]
     [Description(
-        "Compiles the project's scripts and returns when the editor has reloaded and settled. First, the tool compiles " +
+        "Compiles the project's scripts and returns after the editor reloads and settles. First, the tool compiles " +
         "the scripts outside the editor with the compiler arguments that Flax.Build last used (build_check_scripts). " +
         "Errors come back at once, structured (file, line, column, code), and the editor does not change. After a " +
         "clean check, the tool stops play mode and the editor compiles. The outcome is reloaded, unchanged or failed " +
@@ -64,8 +64,10 @@ public sealed class EditorLiveTools
     /// <exception cref="ArgumentException"><paramref name="path"/> is null, empty or white space.</exception>
     [McpServerTool(Name = "editor_open_scene", UseStructuredContent = true)]
     [Description(
-        "Opens a scene in the live Flax Editor and returns when it has loaded. The path is absolute or relative to " +
-        "the project's Content folder (for example Scenes/Main.scene). Refused during play mode."
+        "Opens a scene in the live Flax Editor and returns after the scene loads. The path is absolute or " +
+        "relative to the project's Content folder (for example Scenes/Main.scene). It replaces the open scenes. " +
+        "Refused during play mode, and while an open scene has unsaved changes (save them, or use " +
+        "editor_load_scene_additive)."
     )]
     public Task<FlaxEditorOpenSceneResult> OpenSceneAsync(
         [Description("Scene asset path, absolute or relative to Content/, ending in .scene.")] string path,

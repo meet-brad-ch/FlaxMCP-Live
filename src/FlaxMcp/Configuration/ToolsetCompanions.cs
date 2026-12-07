@@ -11,8 +11,12 @@ internal static class ToolsetCompanions
     /// <summary>The companion tool classes of each main tool class that has some.</summary>
     private static readonly Dictionary<Type, Type[]> Companions = new()
     {
-        [typeof(EditorTools)] = [typeof(EditorLiveTools), typeof(EditorObjectTools), typeof(EditorScreenshotTools)],
-        [typeof(ContentTools)] = [typeof(ContentMaterialTools)]
+        [typeof(EditorTools)] =
+            [typeof(EditorLiveTools), typeof(EditorObjectTools), typeof(EditorScreenshotTools), typeof(EditorProfileTools),
+                typeof(EditorControlTools), typeof(EditorSceneTools),
+                typeof(EditorActorTools), typeof(EditorImportTools), typeof(EditorWorldTools)],
+        [typeof(ContentTools)] = [typeof(ContentMaterialTools), typeof(ContentEditTools)],
+        [typeof(LogTools)] = [typeof(LogShaderTools)]
     };
 
     /// <summary>Returns a toolset's main tool class followed by its companion tool classes.</summary>

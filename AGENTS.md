@@ -8,6 +8,7 @@
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branch/PR flow, commits, CI |
 | [`MAINTAINING.md`](MAINTAINING.md) | Versions, releases, upstream sync, the hook lines in upstream files |
 | [`CHANGELOG.md`](CHANGELOG.md) | The changes in each release |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md) | What each tool shall do, with the trace to its tests and live steps |
 | [`README.md`](README.md) | Project pitch and usage — kept honest about current status, not aspirational |
 
 ---
@@ -16,7 +17,7 @@
 
 Two facts of FlaxMCP-Live to check before you trust a tool or change the bridge:
 
-- **The tool list in `README.md` is the current list.** The server has 59 tools (57 by default, 2 more with `FLAX_ALLOW_CODE_EXECUTION`). Before you use a tool, find its `[McpServerTool]` in `src/FlaxMcp/Tools/`.
+- **The tool list in `README.md` is the current list.** The server has 89 tools (87 by default, 2 more with `FLAX_ALLOW_CODE_EXECUTION`). Before you use a tool, find its `[McpServerTool]` in `src/FlaxMcp/Tools/`.
 - **The bridge has two parts.** The editor plugin (`src/FlaxMcpBridge/Source`) attaches to a bridge host (`src/FlaxMcpBridge/Host`). The plugin compiles the host one time for each editor process, and the host owns the named pipe. Thus the bridge stays connected when the editor reloads the scripts. The pipe protocol has a version number (`CurrentProtocolVersion` in `src/FlaxMcp/Flax/FlaxBridgeClient.cs`). Increase it when you change a pipe message.
 
 The local Flax Engine source checkout (wherever `FLAX_ENGINE_PATH`/`Source/` points) contains the C++ engine headers but **not** the C# `FlaxEditor` source — the editor's C# tooling (`FlaxEditor.Modules`, `FlaxEditor.Windows`, etc.) isn't available to read locally. When you need to know an exact API shape there, two things actually work:
@@ -39,6 +40,20 @@ dotnet format --verify-no-changes
 ```
 
 Also run `python tools/quality.py` (analyzers, complexity and coverage on the files that this fork added) and `tools/check_version.sh`.
+The Python tools have unit tests in `tests/tools`: `python -m unittest discover -s tests/tools`. They use only the
+standard library and need `git`.
+
+A change to a tool changes `REQUIREMENTS.md` first. `python tools/requirements_check.py` checks the form of each
+requirement, Appendix A against the code, and that every test and live step it names exists. A live requirement is
+shown by `python tools/live_acceptance.py` against an editor open on the acceptance project. That project is for
+developers of this repository only:
+
+1. `python tools/acceptance_project.py` makes it in `.acceptance/project`, which git ignores. It copies the official
+   sample `GraphicsFeaturesTour` from a FlaxSamples clone at a pinned commit (`--samples PATH` or `FLAX_SAMPLES_PATH`,
+   else a new clone in `.acceptance/FlaxSamples`). It adds the bridge reference and `tests/acceptance/AcceptanceProbe.cs`
+   to the copy only. The repository holds no sample file and no submodule.
+2. Open the editor on `.acceptance/project`. The first open builds the scripts and upgrades the sample's assets.
+3. Run `python tools/live_acceptance.py`. It works in the project's `Content/Acceptance` folder.
 
 `src/FlaxMcpBridge` is a **Flax plugin project**, not a plain .NET SDK project — `dotnet build` on `FlaxMcp.slnx` doesn't touch it, and `dotnet build` on its Flax-generated `.csproj` (under `Cache/Projects/`) silently does nothing (its `CustomAfterMicrosoftCommonTargets` short-circuits the `Build` target). The test project compiles some bridge files (`BridgeHostServer`, `BridgeEventRing`, `SnippetCache`, `GameCommands`). To compile the plugin modules, call the MCP tool `build_check_scripts` on a project that references the plugin. It compiles all script modules in less than a second, also while the editor is open. The bridge host compiles only when the editor starts the plugin. Check it with `flax_status` and `editor_host_status`. Without a running server, launch the engine:
 

@@ -130,7 +130,7 @@ internal sealed partial class PipeBridgeServer
             "play_mode_state" => await GetPlayModeStateAsync(),
             "compile" => await CompileAsync(),
             "compile_status" => await GetCompileStatusAsync(),
-            "open_scene" => await OpenSceneAsync(RequireParam(root, "path")),
+            "open_scene" => await OpenSceneAsync(RequireParam(root, "path"), false),
             "game_commands" => ListGameCommands(),
             "find_actors" => await FindActorsAsync(
                 OptionalParam(root, "nameContains"), OptionalParam(root, "actorType"), OptionalParam(root, "scriptType"),
@@ -158,7 +158,7 @@ internal sealed partial class PipeBridgeServer
                 RequireDoubleParam(root, "opacity"), RequireDoubleParam(root, "roughness"),
                 RequireDoubleParam(root, "refraction")
             ),
-            _ => throw new InvalidOperationException($"Unknown method '{method}'"),
+            _ => await DispatchToolsAsync(method, root),
         };
         return result;
     }
@@ -210,28 +210,6 @@ internal sealed partial class PipeBridgeServer
         }
 
         return failed;
-    }
-
-    /// <summary>Saves every loaded scene and the other modified assets. Main thread only.</summary>
-    /// <returns>The answer: the main thread id, saved, and the number of scenes saved.</returns>
-    /// <exception cref="InvalidOperationException">The editor is in play mode.</exception>
-    private static object SaveAllScenes()
-    {
-        FlaxEditor.Editor editor = FlaxEditor.Editor.Instance;
-        if (FlaxEditor.Editor.IsPlayMode)
-        {
-            throw new InvalidOperationException(
-                "The editor is in play mode: stop it before saving, or the play-time scene is written.");
-        }
-
-        // Changes made through the API do not mark a scene as modified, and SaveAll skips unmodified scenes.
-        foreach (Scene scene in Level.Scenes)
-        {
-            editor.Scene.MarkSceneEdited(scene);
-        }
-
-        editor.SaveAll();
-        return new { mainThreadId = Globals.MainThreadID, saved = true, savedScenes = Level.ScenesCount };
     }
 
     /// <summary>
@@ -339,13 +317,16 @@ internal sealed partial class PipeBridgeServer
 
     /// <summary>Opens a scene and waits until it is loaded.</summary>
     /// <param name="path">The scene asset path, absolute or relative to the project's Content folder.</param>
+    /// <param name="additive">Load the scene next to the open scenes; false replaces them.</param>
     /// <returns>The task of the answer: the scene id and name, and the names of the loaded scenes.</returns>
-    /// <exception cref="InvalidOperationException">The editor is in play mode.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The editor is in play mode, an open scene has unsaved changes (replace), or the scene is open (additive).
+    /// </exception>
     /// <exception cref="FileNotFoundException">No scene asset is at the path.</exception>
     /// <exception cref="TimeoutException">The scene did not load within 3 seconds.</exception>
-    private static async Task<object> OpenSceneAsync(string path)
+    private static async Task<object> OpenSceneAsync(string path, bool additive)
     {
-        var item = (AssetItem)await InvokeOnUpdateAsync(() => RequestOpenScene(path));
+        var item = (AssetItem)await InvokeOnUpdateAsync(() => RequestOpenScene(path, additive));
         for (int attempt = 0; attempt < OpenSceneAttempts; attempt++)
         {
             object? opened = await InvokeOnUpdateAsync(() => OpenedScene(item.ID));
@@ -362,21 +343,50 @@ internal sealed partial class PipeBridgeServer
 
     /// <summary>Asks the editor to open a scene. Main thread only.</summary>
     /// <param name="path">The scene asset path, absolute or relative to the project's Content folder.</param>
+    /// <param name="additive">Load the scene next to the open scenes; false replaces them.</param>
     /// <returns>The scene asset item.</returns>
-    /// <exception cref="InvalidOperationException">The editor is in play mode.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The editor is in play mode, an open scene has unsaved changes (replace), or the scene is open (additive).
+    /// </exception>
     /// <exception cref="FileNotFoundException">No scene asset is at the path.</exception>
-    private static AssetItem RequestOpenScene(string path)
+    private static AssetItem RequestOpenScene(string path, bool additive)
     {
         if (FlaxEditor.Editor.IsPlayMode)
         {
             throw new InvalidOperationException("The editor is in play mode: stop it before opening a scene.");
         }
 
-        string full = Path.IsPathRooted(path) ? path : Path.Combine(Globals.ProjectContentFolder, path);
+        string full = ContentPath(path);
         AssetItem found = FlaxEditor.Editor.Instance.ContentDatabase.Find(full) as AssetItem ??
             throw new FileNotFoundException($"No scene asset at '{full}'.");
-        FlaxEditor.Editor.Instance.Scene.OpenScene(found.ID);
+        CheckSceneCanOpen(found, additive);
+        FlaxEditor.Editor.Instance.Scene.OpenScene(found.ID, additive);
         return found;
+    }
+
+    /// <summary>Checks that opening a scene needs no question from the editor. Main thread only.</summary>
+    /// <param name="item">The scene asset.</param>
+    /// <param name="additive">Load the scene next to the open scenes; false replaces them.</param>
+    /// <exception cref="InvalidOperationException">An open scene has unsaved changes (replace), or the scene is open (additive).</exception>
+    private static void CheckSceneCanOpen(AssetItem item, bool additive)
+    {
+        if (additive)
+        {
+            if (Level.FindScene(item.ID) != null)
+            {
+                throw new InvalidOperationException($"The scene '{item.ShortName}' is open already.");
+            }
+
+            return;
+        }
+
+        // The editor asks about unsaved changes in a modal dialog, which blocks every later request.
+        if (FlaxEditor.Editor.Instance.Scene.IsEdited())
+        {
+            throw new InvalidOperationException(
+                "An open scene has unsaved changes: save them with editor_save, or load the scene with " +
+                "editor_load_scene_additive. Replacing the scenes now would open a dialog that blocks the editor.");
+        }
     }
 
     /// <summary>Describes a scene when it is loaded. Main thread only.</summary>

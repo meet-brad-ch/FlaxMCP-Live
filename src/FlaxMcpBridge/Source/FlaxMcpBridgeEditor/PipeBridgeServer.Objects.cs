@@ -511,6 +511,9 @@ internal sealed partial class PipeBridgeServer
 
             if (!FlaxEditor.Editor.IsPlayMode)
             {
+                // The editor's own Undo step of an added script, as the inspector records it (SWR-0808).
+                FlaxEditor.IUndoAction undoStep = CreateScriptAction("Added", script);
+                FlaxEditor.Editor.Instance.Undo.AddAction(undoStep);
                 FlaxEditor.Editor.Instance.Scene.MarkSceneEdited(actor.Scene);
             }
         }
@@ -640,12 +643,7 @@ internal sealed partial class PipeBridgeServer
     /// <exception cref="ArgumentException">The parameter is not an integer.</exception>
     private static int? OptionalIntParam(JsonElement root, string name)
     {
-        if (!root.TryGetProperty("params", out JsonElement parameters))
-        {
-            return null;
-        }
-
-        if (!parameters.TryGetProperty(name, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+        if (!TryGetOptionalParam(root, name, out JsonElement value))
         {
             return null;
         }
@@ -656,6 +654,27 @@ internal sealed partial class PipeBridgeServer
         }
 
         return number;
+    }
+
+    /// <summary>Finds an optional parameter of a request.</summary>
+    /// <param name="root">The request.</param>
+    /// <param name="name">The parameter's name.</param>
+    /// <param name="value">The parameter's value, when the call returns true.</param>
+    /// <returns>True when the request has the parameter with a value other than null.</returns>
+    private static bool TryGetOptionalParam(JsonElement root, string name, out JsonElement value)
+    {
+        value = default;
+        if (!root.TryGetProperty("params", out JsonElement parameters))
+        {
+            return false;
+        }
+
+        if (!parameters.TryGetProperty(name, out value))
+        {
+            return false;
+        }
+
+        return value.ValueKind != JsonValueKind.Null;
     }
 
     /// <summary>Finds the actor, or one of its scripts.</summary>

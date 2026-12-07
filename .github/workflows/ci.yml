@@ -16,6 +16,10 @@ jobs:
           dotnet-version: 10.0.x
       - name: Check the release version
         run: tools/check_version.sh
+      - name: Check the requirements
+        run: python3 tools/requirements_check.py
+      - name: Test the Python tools
+        run: python3 -m unittest discover -s tests/tools
       - name: Restore
         run: dotnet restore FlaxMcp.slnx
       - name: Verify formatting

@@ -50,9 +50,9 @@ the fork's code to it. A merge has a conflict only where upstream changes one of
 | Upstream file | Hook |
 |---|---|
 | `src/FlaxMcp/Flax/FlaxBridgeClient.cs` | `partial` on `IFlaxBridgeClient` and `FlaxBridgeClient`. The editor-running checks in `GetStatusAsync` and `RequireHandshake`. Upstream's `CallAsync` has the new name `SendAsync`, and the fork's `CallAsync` calls it and tries again after a reload. The handshake and status fields of the bridge host |
-| `src/FlaxMcpBridge/Source/FlaxMcpBridgeEditor/PipeBridgeServer.cs` | `partial`. The dispatcher's default arm `_ => await DispatchLiveAsync(method, root)`. The main-thread, save, play-mode, material and snippet calls into `PipeBridgeServer.Live.cs`. Upstream's pipe loop is removed, because the bridge host owns the pipe |
+| `src/FlaxMcpBridge/Source/FlaxMcpBridgeEditor/PipeBridgeServer.cs` | `partial`. The dispatcher's default arm `_ => await DispatchLiveAsync(method, root)`. The main-thread, play-mode, material and snippet calls into `PipeBridgeServer.Live.cs`. The save call into `PipeBridgeServer.Save.cs`. The screenshot's delete of an old file and its wait for the closed file in `PipeBridgeServer.Screenshots.cs`. The undo record of `editor_modify_actor` (`RecordAction`, as the rename has). Upstream's pipe loop is removed, because the bridge host owns the pipe |
 | `src/FlaxMcp/Tools/EditorTools.cs` | `editor_play_mode` runs as a job with progress. The second constructor gets the shared job manager |
-| `src/FlaxMcp/Configuration/Toolsets.cs` | The `events`, `jobs` and `game` toolsets. `ToolsetCompanions.WithCompanions` adds the fork's tool classes to a toolset |
+| `src/FlaxMcp/Configuration/Toolsets.cs` | The `events`, `jobs`, `game` and `batch` toolsets. `ToolsetCompanions.WithCompanions` adds the fork's tool classes to a toolset |
 
 Rules for new work:
 

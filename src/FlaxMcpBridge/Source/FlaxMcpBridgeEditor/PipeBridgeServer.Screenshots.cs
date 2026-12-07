@@ -73,11 +73,7 @@ internal sealed partial class PipeBridgeServer
         string path, int width, int height, string? cameraId, int warmUpFrames)
     {
         CheckScreenshotRequest(path, width, height, warmUpFrames);
-        if (File.Exists(path))
-        {
-            File.Delete(path);
-        }
-
+        DeleteOldScreenshot(path);
         var shot = (CameraShot)await InvokeOnUpdateAsync(() => StartCameraShot(width, height, cameraId));
         try
         {
@@ -215,6 +211,19 @@ internal sealed partial class PipeBridgeServer
 
         throw new TimeoutException(
             $"The engine did not draw the screenshot's warm-up frames within {ScreenshotFramesTimeoutMilliseconds} ms.");
+    }
+
+    /// <summary>
+    /// Deletes the file of an earlier screenshot on the path. Without that, <see cref="WaitForFileAsync"/> would find
+    /// the old closed file before the engine starts to write the new one.
+    /// </summary>
+    /// <param name="path">The PNG file.</param>
+    private static void DeleteOldScreenshot(string path)
+    {
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
     }
 
     /// <summary>Waits until the engine has written the PNG file and closed it.</summary>

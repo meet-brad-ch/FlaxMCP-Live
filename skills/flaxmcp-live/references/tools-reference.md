@@ -1,6 +1,6 @@
 # FlaxMCP Tool Reference
 
-Generated from a live `tools/list` on FlaxMCP-Live 1.1.3 (59 tools).
+Generated from a live `tools/list` on FlaxMCP-Live 1.2.0 (89 tools).
 `editor_execute_csharp` is only present when `FLAX_ALLOW_CODE_EXECUTION=true`.
 
 Regenerate with `scripts/dump_tools.py` after changing the server.
@@ -122,6 +122,40 @@ Creates a transparent surface Material (blend mode Transparent, Lit) through the
 | `roughness` | number | yes | Surface roughness in 0..1. Polished glass: about 0.05. |
 | `refraction` | number | - | Refraction input in 1..3. 1 bends nothing. Even 1.03 visibly shrinks what is behind the surface. (default: 1) |
 
+### `content_create_folder`
+
+Creates a folder below the project's Content folder in the live editor and returns when the editor's content database knows it. The path must be new.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | New folder path below Content, for example Textures/Rocks. |
+
+### `content_move`
+
+Moves or renames an asset or folder below Content through the editor's content database. The asset ids and the references stay. Both paths are below Content, with the file name and extension. The target must not exist, and its folder must exist.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | The item's path below Content, for example Materials/Rock.flax. |
+| `newPath` | string | yes | The new path below Content, for example Materials/Old/Rock.flax. |
+
+### `content_delete`
+
+Deletes an asset or folder below Content through the editor's content database and returns when its file is gone. A folder with content needs recursive=true. The Content folder itself is refused. There is no undo.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | The item's path below Content. |
+| `recursive` | boolean | - | Delete a folder that has content, with everything in it. (default: false) |
+
+### `content_reimport`
+
+Imports an asset again from its source file (a texture, model or audio file that changed) and returns a job id at once. editor_import_status gives the result. Fails when the asset has no source file or the file is missing.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | The asset's path below Content. |
+
 ## Scene (offline file parsing)
 
 ### `scene_list`
@@ -201,6 +235,12 @@ Extracts lines tagged [Error] or [Warning] from the project's most recent Logs/*
 
 _No parameters._
 
+### `logs_shader_errors`
+
+Returns the shader and material compile errors of the project's newest Logs/*.txt file, without running the editor. It reports failed shader compiles with the compiler's lines (file, line, column, error code, message). It also reports material and particle graph errors, and shader caches that did not load. Returns the newest 100, oldest first, with the total count.
+
+_No parameters._
+
 ## Editor - inspection (live)
 
 ### `editor_scene_graph`
@@ -246,6 +286,184 @@ Returns the state of the bridge host, the pipe server that outlives script reloa
 | Param | Type | Req | Notes |
 |---|---|---|---|
 | `collect` | boolean | - | Run a full garbage collection before counting the old plugin load contexts. (default: false) |
+
+## Editor - profiling (live)
+
+### `editor_frame_stats`
+
+Samples the live editor's frames. Returns the mean and largest update, physics, CPU draw and GPU draw times. Also returns the draw calls and triangles of the last frame, and the process and GPU memory. The profile ends at the frame count or after 3 s, whichever comes first. An editor without focus draws about 15 frames a second. The engine profiler runs during the call, and the call then sets it back to its earlier state. Not available in headless mode.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `frames` | integer | - | Frames to sample, 1..300. (default: 30) |
+
+### `editor_gpu_profile`
+
+Samples the live editor's frames and returns the mean and largest GPU time of each render pass, slowest first. The list holds the render tasks one level below the frame, for example 'Render Frame' and 'GUI'. It also holds their passes two levels below the frame, for example 'Render Frame > Shadow Maps'. Also returns the frame's whole GPU time. The profile ends at the frame count or after 3 s, whichever comes first. The engine profiler runs during the call, and the call then sets it back to its earlier state. Not available in headless mode.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `frames` | integer | - | Frames to sample, 1..300. (default: 30) |
+| `top` | integer | - | The number of slowest passes to return, 1..100. (default: 20) |
+
+## Editor - control (live)
+
+### `editor_undo`
+
+Undoes the newest action of the editor's undo history, as Ctrl+Z does: an action of a person or of a live editor tool. Returns the undone action's name and the undo and redo counts after it. Fails when there is nothing to undo, and while the editor plays.
+
+_No parameters._
+
+### `editor_redo`
+
+Redoes the newest undone action of the editor, as Ctrl+Y does. Returns the action's name and the undo and redo counts after it. Fails when there is nothing to redo, and while the editor plays.
+
+_No parameters._
+
+### `editor_get_viewport`
+
+Returns the editor's Scene viewport view. The camera position is in world units (centimetres, double precision with large worlds). The yaw and pitch are in degrees. Also returns the unit view direction and the field of view.
+
+_No parameters._
+
+### `editor_set_viewport`
+
+Moves the editor's Scene viewport camera. Each value is optional, and an omitted value stays. The position is in world units (centimetres). The yaw and pitch are in degrees. Yaw 0 looks along +Z. A pitch above 0 looks down, and a pitch below 0 looks up. A perspective view keeps the pitch within -88..88. Returns the new view. Use it to frame a view before editor_screenshot or editor_camera_screenshot.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `position` | object? | - | Camera position {x, y, z} in centimetres, or omit to keep it. |
+| `yaw` | number? | - | Yaw in degrees, or omit to keep it. |
+| `pitch` | number? | - | Pitch in degrees, -90..90, or omit to keep it. |
+
+### `editor_focus_actor`
+
+Moves the editor's Scene viewport camera so that it shows the actor, as the F key does for a selection. It selects the Scene tab first, because the camera moves only in the selected tab. Returns the view after the move.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `actorId` | string | yes | The actor's id (from editor_scene_graph or editor_find_actors). |
+
+### `editor_windows`
+
+Lists the editor's windows. For each window: the title, the class name, and whether its tab is selected, whether it is hidden and whether it is docked. EditGameWindow is the Scene viewport, and GameWindow is the Game view. editor_screenshot needs the Scene window's tab selected.
+
+_No parameters._
+
+### `editor_select_window`
+
+Shows the editor window with the given title and selects its tab. For example, select 'Scene' before editor_screenshot, or 'Game' to see the game view. The title must name exactly one window (see editor_windows). Otherwise the call fails and lists the titles.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `title` | string | yes | The window's title, as editor_windows lists it. |
+
+## Editor - scenes (live)
+
+### `editor_create_scene`
+
+Writes a new scene file with a directional light (Sun) and a Sky, as the editor's New Scene does, and returns its path and id. The path is absolute below the project's Content folder or relative to it, ends in .scene, and must not exist. The scene is not opened: use editor_open_scene or editor_load_scene_additive.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | New scene path below Content, for example Levels/Cave.scene. |
+
+### `editor_load_scene_additive`
+
+Loads a scene next to the open scenes and returns after the scene loads. Unsaved changes in the open scenes stay. Fails when the scene is open already, and during play mode.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `path` | string | yes | Scene asset path, absolute or relative to Content/, ending in .scene. |
+
+### `editor_unload_scene`
+
+Unloads one open scene and returns the scenes that stay open. Fails when the scene has unsaved changes (save them with editor_save first), and during play mode.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `sceneId` | string | yes | The scene's id (from editor_scene_graph or editor_create_scene). |
+
+### `editor_save_scene_as`
+
+Saves an open scene and writes a copy with a new scene id at the new path. Then closes the original and opens the copy in its place. The original file keeps the saved state. The path must be new, below Content, ending in .scene. Refused during play mode.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `sceneId` | string | yes | The open scene's id. |
+| `path` | string | yes | The copy's path below Content, for example Levels/CaveCopy.scene. |
+
+## Editor - actors and prefabs (live)
+
+### `editor_set_actor_tag`
+
+Adds a tag to an actor or removes it, with an Undo step. The tag must be in the project's tag list (Layers and Tags settings). An unknown tag fails and lists the project's tags. Adding a tag that the actor has, or removing one that it lacks, fails.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `actorId` | string | yes | The actor's id. |
+| `tag` | string | yes | The tag's name, as the project's tag list has it. |
+| `action` | string | - | add or remove. (default: "add") |
+
+### `editor_remove_script`
+
+Removes the actor's script of the given type with the editor's own Undo step (editor_undo brings it back with its values). Fails when the actor has no script of the type, and lists its scripts.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `actorId` | string | yes | The actor's id. |
+| `scriptType` | string | yes | The script's type name, full or short (for example Game.Rotator or Rotator). |
+
+### `editor_create_collider`
+
+Creates a SphereCollider, CapsuleCollider or MeshCollider as a child of the actor, at the actor's transform, with an Undo step. The collider has these fields. shape: sphere, capsule or mesh. radius: centimetres, above 0 (sphere, capsule). height: centimetres between the half spheres, 0 or more (capsule). collisionDataId: a CollisionData asset id (mesh). center: {x, y, z}, local to the collider, optional. isTrigger. For a box collider, use editor_create_box_collider.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `parentId` | string | yes | The parent actor's id. |
+| `name` | string | yes | The collider's name. |
+| `collider` | object{shape, radius, height, collisionDataId, center, isTrigger} | yes | shape, radius, height, collisionDataId, center, isTrigger (see the tool's description). |
+
+### `editor_spawn_prefab`
+
+Spawns a linked instance of a prefab at the world transform, with an Undo step, as a drop of the prefab in the viewport does. Give one of sceneId and parentId: the instance goes into that scene or under that parent. Returns the instance's details and the prefab's id.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `prefabPath` | string | yes | Prefab asset path, absolute or relative to Content/, ending in .prefab. |
+| `name` | string | yes | The instance's name. |
+| `sceneId` | string? | yes |  |
+| `parentId` | string? | yes |  |
+| `transform` | object{translation, orientation, scale} | yes | World transform {translation {x,y,z}, orientation {x,y,z,w}, scale {x,y,z}}. |
+
+### `editor_create_prefab`
+
+Writes a prefab of the actor and its children at a new path below Content, ending in .prefab. Then links the actor to the new prefab. Returns the prefab's path and id.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `actorId` | string | yes | The actor's id. |
+| `path` | string | yes | New prefab path below Content, for example Prefabs/Crate.prefab. |
+
+## Editor - import (live)
+
+### `editor_import_assets`
+
+Starts the import of files (textures, models, audio and others) into a folder below Content and returns a job id at once. The import uses the editor's default import settings and shows no dialogs. Poll editor_import_status until done. The files must exist. The folder must exist (content_create_folder). textureType sets the type of the texture files: ColorRGB (the engine's default, no alpha), ColorRGBA (keeps alpha), NormalMap, GrayScale, HdrRGBA or HdrRGB. The color types are imported as sRGB. Files that are not textures keep their defaults.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `files` | array<string> | yes | Absolute paths of the files to import. |
+| `folder` | string | yes | Target folder below Content, for example Textures. |
+| `textureType` | string? | - | Texture type: ColorRGB, ColorRGBA, NormalMap, GrayScale, HdrRGBA or HdrRGB. Omit it for the defaults. |
+
+### `editor_import_status`
+
+Returns the state of an import job from editor_import_assets or content_reimport. done is true when every file has a result. Also returns the files still pending, and for each finished file its asset path and whether it failed. The editor's log (logs_errors) gives the reason of a failure. A script reload ends the jobs.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `jobId` | string | yes | The job id. |
 
 ## Editor - mutation (live)
 
@@ -377,13 +595,13 @@ _No parameters._
 
 ### `editor_compile`
 
-Compiles the project's scripts and returns when the editor has reloaded and settled. First, the tool compiles the scripts outside the editor with the compiler arguments that Flax.Build last used (build_check_scripts). Errors come back at once, structured (file, line, column, code), and the editor does not change. After a clean check, the tool stops play mode and the editor compiles. The outcome is reloaded, unchanged or failed (build tool lines in BuildErrors). Check tells how the check went: passed, failed, or unavailable with the reason. Use this tool when the editor is open. With no editor, use build_compile_scripts. To find errors without a change in the editor, use build_check_scripts.
+Compiles the project's scripts and returns after the editor reloads and settles. First, the tool compiles the scripts outside the editor with the compiler arguments that Flax.Build last used (build_check_scripts). Errors come back at once, structured (file, line, column, code), and the editor does not change. After a clean check, the tool stops play mode and the editor compiles. The outcome is reloaded, unchanged or failed (build tool lines in BuildErrors). Check tells how the check went: passed, failed, or unavailable with the reason. Use this tool when the editor is open. With no editor, use build_compile_scripts. To find errors without a change in the editor, use build_check_scripts.
 
 _No parameters._
 
 ### `editor_open_scene`
 
-Opens a scene in the live Flax Editor and returns when it has loaded. The path is absolute or relative to the project's Content folder (for example Scenes/Main.scene). Refused during play mode.
+Opens a scene in the live Flax Editor and returns after the scene loads. The path is absolute or relative to the project's Content folder (for example Scenes/Main.scene). It replaces the open scenes. Refused during play mode, and while an open scene has unsaved changes (save them, or use editor_load_scene_additive).
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -549,3 +767,51 @@ Runs a registered game command on the editor's main thread and returns its text 
 |---|---|---|---|
 | `name` | string | yes | The command name, as game_commands lists it. |
 | `args` | string | - | The argument string the command's description asks for. (default: "") |
+
+## Editor - world queries (live)
+
+### `editor_raycast`
+
+Casts a ray in the live editor's physics scene, in edit mode or play mode. Returns the first hit: point, normal, distance, and the hit collider or terrain. Without a hit, returns hit=false. World units are centimetres. The direction does not have to be unit length. Use it to put an object on the ground or to check a line of sight.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `origin` | object{x, y, z} | yes | Ray start {x, y, z}. |
+| `direction` | object{x, y, z} | yes | Ray direction {x, y, z}, not zero. For example, {0, -1, 0} points down. |
+| `maxDistance` | number? | - | Ray length in centimetres, above 0. Omit it for 10 km. |
+| `hitTriggers` | boolean | - | Hit trigger colliders too. (default: false) |
+
+### `editor_overlap`
+
+Returns the colliders and terrains that overlap a sphere in the live editor's physics scene: id, name and class. Use it to check that a place is free before an object goes there.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `center` | object{x, y, z} | yes | Sphere center {x, y, z}. |
+| `radius` | number | yes | Sphere radius in centimetres, above 0. |
+| `hitTriggers` | boolean | - | Find trigger colliders too. (default: false) |
+
+### `editor_terrain_info`
+
+Lists the terrains of the open scenes. For each terrain: id, name, patch count, chunk size, LOD count, the heightmap size and size of a patch, and the bounds in world units.
+
+_No parameters._
+
+### `editor_terrain_height`
+
+Returns the surface height of the open scenes' terrains at world x, z (centimetres, large-world doubles). The height comes from the terrains' own collision, so other colliders above the ground do not change it. Fails outside the terrains and over a hole.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `x` | number | yes | World x in centimetres. |
+| `z` | number | yes | World z in centimetres. |
+
+## Batch
+
+### `batch_execute`
+
+Calls several tools in order in one request and returns each result. It stops at the first failure. Each call is {tool, arguments}. A batch can call only the tools that this server lists, so read-only mode and the code-execution gate stay in force. A batch cannot call batch_execute itself, and it holds at most 50 calls. The tool checks every tool name before the first call runs.
+
+| Param | Type | Req | Notes |
+|---|---|---|---|
+| `calls` | array<object{tool, arguments}> | yes | The calls: [{tool, arguments}], in order. |

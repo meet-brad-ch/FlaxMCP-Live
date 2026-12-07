@@ -9,7 +9,7 @@ An AI client uses it to work through the live editor without manual steps: check
 read the result.
 
 FlaxMCP-Live is an independent fork of [eXoz00rd/FlaxMCP](https://github.com/eXoz00rd/FlaxMCP) by Sebastian Rokicki (MIT).
-It keeps all upstream tools and adds 16 tools. The code keeps the upstream names (`FlaxMcp` namespaces, the
+It keeps all upstream tools and adds 46 tools. The code keeps the upstream names (`FlaxMcp` namespaces, the
 `FlaxMcpBridge` plugin). Thus you can merge upstream changes. See [Staying in sync with upstream](#staying-in-sync-with-upstream).
 
 **Why "Live":** the added tools work on the running editor and the running game, not on files:
@@ -20,7 +20,7 @@ It keeps all upstream tools and adds 16 tools. The code keeps the upstream names
 
 The name tells you that this fork is about this live loop.
 
-> **Status:** 1.1 (see [CHANGELOG](CHANGELOG.md)). You install from source. There is no
+> **Status:** 1.2 (see [CHANGELOG](CHANGELOG.md)). You install from source. There is no
 > NuGet package yet.
 
 ## What you get
@@ -33,7 +33,15 @@ The name tells you that this fork is about this live loop.
 | Material creation and material instance parameters | Game commands: your game registers named commands, the client calls them |
 | An optional gated C# execution tool | Compile checks in under a second, also while the editor plays |
 | Read-only mode and toolset selection | Read and write any member of an actor or script. Find actors by name, type or script |
+| | Frame and GPU profiles, and the shader and material compile errors of the log |
+| | Undo and redo, the Scene viewport's camera, the editor's windows and tabs |
+| | Scenes: create, load next to others, unload, save as a copy |
+| | Actor tags, script removal, sphere, capsule and mesh colliders, prefabs (spawn and create) |
+| | Content through the editor's content database: folders, moves, deletes, imports with a texture type, reimports |
+| | World queries in edit mode: raycast, sphere overlap, terrain height |
+| | Several tool calls in one request (`batch_execute`) |
 | | An agent skill that teaches an AI agent to use the server ([`skills/flaxmcp-live`](skills/flaxmcp-live)) |
+| | Requirements for every tool ([`REQUIREMENTS.md`](REQUIREMENTS.md)), traced to unit tests and live steps |
 | | Large-world engine support (double-precision vectors), Flax 1.13 |
 
 Use an IDE-integrated MCP, such as Rider, for C# navigation and refactoring. FlaxMCP-Live does the engine operations,
@@ -60,21 +68,22 @@ Each step returns when its work is done. A script reload between the steps does 
 
 ## Tools
 
-The default configuration exposes 57 tools across ten toolsets. `server` is always enabled; every other toolset can be
-selected with `FLAX_TOOLSETS`. Tools added in FlaxMCP-Live are in **bold**.
+The default configuration exposes 87 tools across eleven toolsets. `server` is always enabled. `FLAX_TOOLSETS` selects
+the other toolsets. Tools added in FlaxMCP-Live are in **bold**.
 
 | Toolset | Tools |
 |---|---|
 | `server` | `server_info`, `flax_status` |
 | `project` | `project_info`, `project_targets`, `project_settings` |
-| `content` | `content_search`, `content_asset_info`, `content_resolve_guid`, `content_material_details`, `content_create_material`, `content_create_material_instance`, `content_set_material_instance_parameter`, **`content_create_material_transparent`** |
+| `content` | `content_search`, `content_asset_info`, `content_resolve_guid`, `content_material_details`, `content_create_material`, `content_create_material_instance`, `content_set_material_instance_parameter`, **`content_create_material_transparent`**, **`content_create_folder`**, **`content_move`**, **`content_delete`**, **`content_reimport`** |
 | `scene` | `scene_list`, `scene_outline`, `scene_find_actor` |
 | `build` | **`build_check_scripts`**, `build_generate_projects`, `build_compile_scripts`, `build_clear_cache`, `build_game` |
-| `logs` | `logs_tail`, `logs_errors` |
-| `editor` | `editor_scene_graph`, `editor_get_selection`, `editor_set_selection`, `editor_actor_details`, `editor_modify_actor`, `editor_create_actor`, `editor_duplicate_actor`, `editor_rename_actor`, `editor_reparent_actor`, `editor_delete_actor`, `editor_static_model_details`, `editor_set_static_model`, `editor_set_static_model_material`, `editor_box_collider_details`, `editor_create_box_collider`, `editor_set_box_collider`, `editor_save`, `editor_play_mode`, `editor_screenshot`, **`editor_camera_screenshot`**, **`editor_compile`**, **`editor_open_scene`**, **`editor_host_status`**, **`editor_find_actors`**, **`editor_get_member`**, **`editor_set_member`**, **`editor_add_script`** |
+| `logs` | `logs_tail`, `logs_errors`, **`logs_shader_errors`** |
+| `editor` | `editor_scene_graph`, `editor_get_selection`, `editor_set_selection`, `editor_actor_details`, `editor_modify_actor`, `editor_create_actor`, `editor_duplicate_actor`, `editor_rename_actor`, `editor_reparent_actor`, `editor_delete_actor`, `editor_static_model_details`, `editor_set_static_model`, `editor_set_static_model_material`, `editor_box_collider_details`, `editor_create_box_collider`, `editor_set_box_collider`, `editor_save`, `editor_play_mode`, `editor_screenshot`, **`editor_camera_screenshot`**, **`editor_compile`**, **`editor_open_scene`**, **`editor_host_status`**, **`editor_find_actors`**, **`editor_get_member`**, **`editor_set_member`**, **`editor_add_script`**, **`editor_frame_stats`**, **`editor_gpu_profile`**, **`editor_undo`**, **`editor_redo`**, **`editor_get_viewport`**, **`editor_set_viewport`**, **`editor_focus_actor`**, **`editor_windows`**, **`editor_select_window`**, **`editor_create_scene`**, **`editor_load_scene_additive`**, **`editor_unload_scene`**, **`editor_save_scene_as`**, **`editor_set_actor_tag`**, **`editor_remove_script`**, **`editor_create_collider`**, **`editor_spawn_prefab`**, **`editor_create_prefab`**, **`editor_import_assets`**, **`editor_import_status`**, **`editor_raycast`**, **`editor_overlap`**, **`editor_terrain_info`**, **`editor_terrain_height`** |
 | `events` | **`editor_events`**, **`editor_wait_for`** |
 | `jobs` | **`editor_job_start`**, **`job_status`**, **`job_wait`** |
 | `game` | **`game_commands`**, **`game_command`** |
+| `batch` | **`batch_execute`** |
 
 `editor_execute_csharp` and **`editor_invoke_method`** are additional editor tools that are absent by default. They appear
 only when `FLAX_ALLOW_CODE_EXECUTION=true` and read-only mode is disabled.
@@ -190,6 +199,9 @@ loaded across reloads. **`editor_invoke_method`** calls one method by name. Both
 The bridge reads actor translations and vectors as double precision. It builds against engines with large worlds
 enabled. The minimum engine version is 1.13.7012.
 
+Release 1.2 is tested with build 7014 of Flax 1.13, the build of the latest official release (1.13.7014.1), compiled
+from source with large worlds. The launcher's binary build of 1.13.7014.1 is not tested yet.
+
 ## Requirements
 
 - .NET 10 SDK
@@ -211,14 +223,15 @@ dotnet format --verify-no-changes
 
 ### 2. Install the editor bridge
 
-Add the bridge project to the consumer project's `References` array, using an absolute path or one relative to the
-consumer `.flaxproj`:
+Add the bridge project to the consumer project's `References` array, using an absolute path or a path that starts
+with `$(ProjectPath)`, the consumer's own folder. Flax reads a plain relative path from the engine's folder, not from
+the project's:
 
 ```json
 {
   "References": [
     { "Name": "$(EnginePath)/Flax.flaxproj" },
-    { "Name": "../FlaxMCP-Live/src/FlaxMcpBridge/FlaxMcpBridge.flaxproj" }
+    { "Name": "$(ProjectPath)/../FlaxMCP-Live/src/FlaxMcpBridge/FlaxMcpBridge.flaxproj" }
   ]
 }
 ```
@@ -254,7 +267,7 @@ Call `server_info`, `project_info`, and `flax_status` as a basic verification.
 ### 4. Give your AI agent the usage skill
 
 The folder [`skills/flaxmcp-live`](skills/flaxmcp-live) is an agent skill. It tells an AI agent how to use the server:
-the order of the calls, the two kinds of IDs, the traps of the live editor, worked workflows and all 59 tools with their
+the order of the calls, the two kinds of IDs, the traps of the live editor, worked workflows and all 89 tools with their
 parameters. For Claude Code, copy the folder to `~/.claude/skills/` (for all your projects) or to `.claude/skills/` in
 your Flax project. Other agents that read `SKILL.md` files can use the same folder.
 
@@ -271,7 +284,7 @@ python skills/flaxmcp-live/scripts/dump_tools.py --project "D:/Projects/YourFlax
 | `FLAX_PROJECT_PATH` | yes | Path to a `.flaxproj`, or a directory containing exactly one top-level `.flaxproj` |
 | `FLAX_ENGINE_PATH` | no | Flax Engine root. When omitted, uses the Flax Launcher's `%APPDATA%/Flax/Versions.txt` registrations |
 | `FLAX_EDITOR_CONFIG` | no | Editor binary configuration: `Development` (default), `Debug`, or `Release` |
-| `FLAX_TOOLSETS` | no | Comma-separated selection from `project`, `content`, `scene`, `build`, `logs`, `editor`, `events`, `jobs`, and `game`; `server` is always included. Omit for all toolsets |
+| `FLAX_TOOLSETS` | no | Comma-separated selection from `project`, `content`, `scene`, `build`, `logs`, `editor`, `events`, `jobs`, `game`, and `batch`. `server` is always included. Omit for all toolsets |
 | `FLAX_READ_ONLY` | no | `true`, `1`, or `yes` removes all tools that can alter files or editor state |
 | `FLAX_BRIDGE` | no | Bridge mode placeholder; defaults to `auto`. It is parsed but does not currently change connection behavior |
 | `FLAX_ALLOW_CODE_EXECUTION` | no | Enables `editor_execute_csharp` and `editor_invoke_method` only when true and `FLAX_READ_ONLY` is false |

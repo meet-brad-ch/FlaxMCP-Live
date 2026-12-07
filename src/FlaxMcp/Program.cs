@@ -29,6 +29,12 @@ builder.Services.AddSingleton<IFlaxEditorEventClient>(services => services.GetRe
 builder.Services.AddSingleton<IFlaxEditorObjectClient>(services => services.GetRequiredService<FlaxBridgeClient>());
 builder.Services.AddSingleton<IFlaxScreenshotClient>(services => services.GetRequiredService<FlaxBridgeClient>());
 builder.Services.AddSingleton<IFlaxMaterialClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxProfileClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxEditorControlClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxSceneEditClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxActorEditClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxContentEditClient>(services => services.GetRequiredService<FlaxBridgeClient>());
+builder.Services.AddSingleton<IFlaxWorldClient>(services => services.GetRequiredService<FlaxBridgeClient>());
 builder.Services.AddSingleton<FlaxHeadlessEditorRunner>();
 builder.Services.AddSingleton<FlaxJobManager>();
 builder.Services.AddSingleton<IFlaxScriptChecker, FlaxScriptChecker>();

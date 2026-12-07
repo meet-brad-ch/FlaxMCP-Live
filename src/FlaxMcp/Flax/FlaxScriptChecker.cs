@@ -390,7 +390,11 @@ public sealed partial class FlaxScriptChecker : IFlaxScriptChecker
     private static List<FlaxCscModule> ReadModules(string intermediate, string projectName, string sourceRoot)
     {
         List<FlaxCscModule> modules = [];
-        foreach (string response in Directory.EnumerateFiles(intermediate, "*.CSharp.response"))
+        // Sorted: the file system gives its own order (sorted on NTFS, hash order on ext4), and the cycle message
+        // names the module that the walk from the first module reaches twice.
+        string[] responses = Directory.GetFiles(intermediate, "*.CSharp.response");
+        Array.Sort(responses, StringComparer.Ordinal);
+        foreach (string response in responses)
         {
             modules.Add(FlaxCscModule.Read(response, projectName, sourceRoot));
         }

@@ -14,6 +14,11 @@ the constraints that cause problems in practice.
 - [5. Build a small scene](#5-build-a-small-scene)
 - [6. Diagnose a failure](#6-diagnose-a-failure)
 - [7. Cook a standalone game](#7-cook-a-standalone-game)
+- [8. Find where a frame spends its time](#8-find-where-a-frame-spends-its-time)
+- [9. Work with several scenes](#9-work-with-several-scenes)
+- [10. Build with prefabs and colliders](#10-build-with-prefabs-and-colliders)
+- [11. Import and sort content](#11-import-and-sort-content)
+- [12. Place on the ground and batch the calls](#12-place-on-the-ground-and-batch-the-calls)
 - [The editor_execute_csharp contract](#the-editor_execute_csharp-contract)
 - [Verified snippets](#verified-snippets)
 
@@ -278,6 +283,72 @@ Check the cooked game by running it: the window title, its log (`Product: ...` o
 
 ---
 
+## 8. Find where a frame spends its time
+
+```python
+editor_frame_stats(frames=60)          # update, physics, CPU draw and GPU times; draw calls, triangles, memory
+editor_gpu_profile(frames=60, top=15)  # the slowest render passes, e.g. "Render Frame > Shadow Maps"
+logs_shader_errors()                   # a shader or material that failed to compile, with the compiler's lines
+```
+
+Both profiles stop after 300 frames or 3 s. An editor without focus draws about 15 frames a second, so a short
+profile can have fewer frames than asked: read `framesSampled`. The physics time counts only the frames with a
+physics step (`physicsFrames`). The profiles turn the engine profiler on and set it back after.
+
+## 9. Work with several scenes
+
+```python
+editor_create_scene(path="Levels/Cave.scene")          # a sun and a sky, not opened
+editor_load_scene_additive(path="Levels/Cave.scene")   # next to the open scenes
+editor_save_scene_as(sceneId=..., path="Levels/CaveCopy.scene")  # the copy opens in the original's place
+editor_unload_scene(sceneId=...)
+```
+
+`editor_open_scene` replaces the open scenes. It and `editor_unload_scene` refuse while a scene has unsaved changes:
+the editor would ask in a modal dialog that blocks every later request. Save first with `editor_save`, or load
+additively.
+
+## 10. Build with prefabs and colliders
+
+```python
+editor_create_collider(parentId=..., name="Body", collider={"shape": "capsule", "radius": 20, "height": 100})
+editor_create_prefab(actorId=..., path="Prefabs/Crate.prefab")   # links the actor to the new prefab
+editor_spawn_prefab(prefabPath="Prefabs/Crate.prefab", name="Crate2", sceneId=..., parentId=None,
+                    transform={"translation": {...}, "orientation": {...}, "scale": {...}})
+editor_set_actor_tag(actorId=..., tag="Player", action="add")    # a tag of the project's tag list
+editor_remove_script(actorId=..., scriptType="Game.Rotator")
+editor_undo()                                                    # each of these is one Undo step
+```
+
+## 11. Import and sort content
+
+```python
+content_create_folder(path="Textures/Rocks")
+job = editor_import_assets(files=["C:/in/rock.png"], folder="Textures/Rocks", textureType="ColorRGBA")
+editor_import_status(jobId=job.jobId)        # poll until done; each file's asset or failure
+content_move(path="Textures/Rocks/rock.flax", newPath="Textures/rock.flax")
+content_reimport(path="Textures/rock.flax")  # after the source file changed; poll its job the same way
+content_delete(path="Textures/Rocks", recursive=True)
+```
+
+The engine's default texture type is RGB: a PNG's alpha is lost (BC1). Give `textureType="ColorRGBA"` for a texture
+with alpha. Moves and deletes go through the content database, which keeps the asset ids and the references.
+
+## 12. Place on the ground and batch the calls
+
+```python
+editor_terrain_height(x=3000, z=3000)        # the terrain's surface; other colliders do not change it
+editor_raycast(origin={"x": 3000, "y": 10000, "z": 3000}, direction={"x": 0, "y": -1, "z": 0})
+editor_overlap(center={...}, radius=100)     # is the place free?
+batch_execute(calls=[{"tool": "editor_create_actor", "arguments": {...}},
+                     {"tool": "editor_save"}])  # in order; stops at the first failure
+```
+
+The physics queries answer in edit mode too. A batch calls only the tools that the server lists, so read-only mode and
+the code-execution gate hold for it.
+
+---
+
 ## The `editor_execute_csharp` contract
 
 The tool requires `FLAX_ALLOW_CODE_EXECUTION=true` **and** `FLAX_READ_ONLY` off. When either setting is wrong,
@@ -320,25 +391,8 @@ Consequences:
 
 All of these snippets ran against Flax 1.12.6912.
 
-**Select the Editor viewport so a screenshot has a live render target:**
-
-```csharp
-var win = FlaxEditor.Editor.Instance.Windows.Windows
-    .OfType<FlaxEditor.Windows.EditGameWindow>()
-    .First(w => w.Title == "Editor");
-win.SelectTab();
-win.Focus();
-return new { title = win.Title, selected = win.IsSelected };
-```
-
-**Enumerate editor windows (to find the correct window):**
-
-```csharp
-return FlaxEditor.Editor.Instance.Windows.Windows
-    .Select(w => new { type = w.GetType().FullName, title = w.Title,
-                       selected = w.IsSelected, hidden = w.IsHidden })
-    .ToList();
-```
+**Select the Editor viewport, so that a screenshot has a live render target:** find the title of the window of type
+`EditGameWindow` with `editor_windows`. Then call `editor_select_window` with that title. No snippet is needed.
 
 **Load a material by path (the correct way to reach an asset from a snippet):**
 

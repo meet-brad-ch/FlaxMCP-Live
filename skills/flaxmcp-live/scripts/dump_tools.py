@@ -113,6 +113,10 @@ class ToolReference:
                 "content_create_material_instance",
                 "content_set_material_instance_parameter",
                 "content_create_material_transparent",
+                "content_create_folder",
+                "content_move",
+                "content_delete",
+                "content_reimport",
             ),
         ),
         ("Scene (offline file parsing)", ("scene_list", "scene_outline", "scene_find_actor")),
@@ -126,7 +130,7 @@ class ToolReference:
                 "build_clear_cache",
             ),
         ),
-        ("Logs", ("logs_tail", "logs_errors")),
+        ("Logs", ("logs_tail", "logs_errors", "logs_shader_errors")),
         (
             "Editor - inspection (live)",
             (
@@ -138,6 +142,39 @@ class ToolReference:
                 "editor_host_status",
             ),
         ),
+        ("Editor - profiling (live)", ("editor_frame_stats", "editor_gpu_profile")),
+        (
+            "Editor - control (live)",
+            (
+                "editor_undo",
+                "editor_redo",
+                "editor_get_viewport",
+                "editor_set_viewport",
+                "editor_focus_actor",
+                "editor_windows",
+                "editor_select_window",
+            ),
+        ),
+        (
+            "Editor - scenes (live)",
+            (
+                "editor_create_scene",
+                "editor_load_scene_additive",
+                "editor_unload_scene",
+                "editor_save_scene_as",
+            ),
+        ),
+        (
+            "Editor - actors and prefabs (live)",
+            (
+                "editor_set_actor_tag",
+                "editor_remove_script",
+                "editor_create_collider",
+                "editor_spawn_prefab",
+                "editor_create_prefab",
+            ),
+        ),
+        ("Editor - import (live)", ("editor_import_assets", "editor_import_status")),
         (
             "Editor - mutation (live)",
             (
@@ -179,6 +216,11 @@ class ToolReference:
         ("Events (the editor's recorded events)", ("editor_events", "editor_wait_for")),
         ("Jobs (long operations)", ("editor_job_start", "job_status", "job_wait")),
         ("Game commands (registered by the game)", ("game_commands", "game_command")),
+        (
+            "Editor - world queries (live)",
+            ("editor_raycast", "editor_overlap", "editor_terrain_info", "editor_terrain_height"),
+        ),
+        ("Batch", ("batch_execute",)),
     )
 
     @staticmethod

@@ -38,7 +38,7 @@ Read only the files that the current task needs.
 
 | File | Read it when |
 |---|---|
-| `references/tools-reference.md` | you need exact parameters. It has all 59 tools, generated from a live `tools/list` |
+| `references/tools-reference.md` | you need exact parameters. It has all 89 tools, generated from a live `tools/list` |
 | `references/workflows.md` | you do one of the six common jobs, or you write an `editor_execute_csharp` snippet |
 | `scripts/dump_tools.py` | the server rejects a tool name as unknown. Regenerate the reference with this script |
 | `references/flax-gotchas.md` | before real work in a Flax project. It covers compile/reload traps, the bridge host, stale assemblies and memory, scene saves, content import, materials and dynamic textures from code, time and input, the fast loop |
@@ -79,10 +79,12 @@ Copy the IDs verbatim between calls. Inside `editor_execute_csharp`, load assets
 resolves to nothing, or worse, to a different asset. Also, address actors by GUID, never by name. Actor names are
 not unique.
 
-### 3. Live edits are memory-only until `editor_save`, and there is no undo tool
+### 3. Live edits are memory-only until `editor_save`
 
-Changes go through the editor's Undo history, so a human can undo them with Ctrl+Z. But **no MCP tool can undo
-them**. Your only rollback is this: do *not* save, and reload the scene.
+Changes go through the editor's Undo history. `editor_undo` and `editor_redo` step through it, as Ctrl+Z and Ctrl+Y
+do, one action a call and not during play. To roll back many changes: do *not* save, and reload the scene.
+`editor_open_scene` and `editor_unload_scene` refuse while a scene has unsaved changes: the editor would ask in a
+modal dialog that blocks every later request. Save first, or use `editor_load_scene_additive`.
 
 **Why:** killing the editor discards unsaved changes (observed: an assignment made without saving was gone
 after a restart). Conversely, `editor_save` writes the user's whole dirty scene, not only your change. Ask the user
@@ -103,7 +105,7 @@ solid black. A payload verifies the call, not the pixels. A visual change is not
 
 The capture comes from the viewport tab that is **selected**. The Game tab has no render output while play mode
 is stopped. A tab that is not selected stops ticking and gives a **stale** frame. Select the Editor viewport tab
-(the snippet is in `references/workflows.md`). Let a frame render. Then capture. The output directory must already
+with `editor_select_window` (the titles come from `editor_windows`). Let a frame render. Then capture. The output directory must already
 exist. The path must end in `.png`.
 
 **Why:** the two failure modes look different. One throws `"Screenshot capture requires a visible scene
@@ -116,7 +118,7 @@ Do not use `using` directives, type declarations or `await`. `return` an object.
 names. You can name game types. The snippet must finish within the 5 s bridge timeout. The full contract is in
 `references/workflows.md`.
 
-**Why:** it is the escape hatch for tasks that the typed tools do not cover (selecting a viewport tab, opening an
+**Why:** it is the escape hatch for tasks that the typed tools do not cover (opening an
 asset editor). But it runs arbitrary C# with the editor's full permissions. Prefer the typed tools: `editor_find_actors`,
 `editor_get_member` / `editor_set_member` (dotted paths, private members), `editor_invoke_method`,
 `editor_add_script`. The snippet compiler stays warm across reloads. The result has compileMilliseconds and cacheHit.
@@ -135,7 +137,8 @@ reloads seen. Both tools run as jobs. After their deadline, they give the name o
 
 ### 8. The logs know things the payloads do not
 
-Use `logs_errors()` for warnings and errors. Use `logs_tail(lines=N)` for context. Shader compilation, asset import
+Use `logs_errors()` for warnings and errors. Use `logs_tail(lines=N)` for context. Use `logs_shader_errors()` for
+shader and material compile errors with the compiler's lines (file, line, error code). Shader compilation, asset import
 and compiler output show **only** in the logs. The engine's native log lines never reach managed code. Thus
 `editor_events` holds managed log lines (Debug.Log, a game's `[Test]` lines), exceptions, compiles, reloads, play
 mode, and scene loads and saves. It does not hold compiler errors. `editor_compile` reads those from the log file.
@@ -152,18 +155,19 @@ The parameters are in [tools-reference.md](references/tools-reference.md). Do no
 | `server` | `server_info`, `flax_status` | no (but reports bridge state) |
 | `project` | `project_info`, `project_targets`, `project_settings` | no |
 | `content` | `content_search`, `content_asset_info`, `content_resolve_guid`, `content_material_details` | no |
-| `content` (writes) | `content_create_material`, `content_create_material_instance`, `content_set_material_instance_parameter` | **yes** |
+| `content` (writes) | `content_create_material`, `content_create_material_instance`, `content_set_material_instance_parameter`, `content_create_folder`, `content_move`, `content_delete`, `content_reimport` | **yes** |
 | `scene` | `scene_list`, `scene_outline`, `scene_find_actor` | no. They parse `.scene`/`.prefab` on disk |
 | `build` | `build_check_scripts` (any time, editor open or not) | no |
 | `build` | `build_compile_scripts`, `build_generate_projects`, `build_game` (returns a job), `build_clear_cache` | no. They **refuse while the editor is open** |
-| `logs` | `logs_tail`, `logs_errors` | no |
-| `editor` (read) | `editor_scene_graph`, `editor_get_selection`, `editor_actor_details`, `editor_static_model_details`, `editor_box_collider_details`, `editor_host_status`, `editor_find_actors`, `editor_get_member` | **yes** |
-| `editor` (write) | `editor_create_actor`, `editor_duplicate_actor`, `editor_modify_actor`, `editor_rename_actor`, `editor_reparent_actor`, `editor_delete_actor`, `editor_set_selection`, `editor_set_static_model`, `editor_set_static_model_material`, `editor_create_box_collider`, `editor_set_box_collider`, `editor_save` | **yes** |
-| `editor` (session) | `editor_compile`, `editor_open_scene`, `editor_play_mode`, `editor_screenshot`, `editor_camera_screenshot`, `editor_execute_csharp` | **yes** |
-| `editor` (objects) | `editor_set_member`, `editor_invoke_method`, `editor_add_script` | **yes** |
+| `logs` | `logs_tail`, `logs_errors`, `logs_shader_errors` | no |
+| `editor` (read) | `editor_scene_graph`, `editor_get_selection`, `editor_actor_details`, `editor_static_model_details`, `editor_box_collider_details`, `editor_host_status`, `editor_find_actors`, `editor_get_member`, `editor_frame_stats`, `editor_gpu_profile`, `editor_get_viewport`, `editor_windows`, `editor_raycast`, `editor_overlap`, `editor_terrain_info`, `editor_terrain_height` | **yes** |
+| `editor` (write) | `editor_create_actor`, `editor_duplicate_actor`, `editor_modify_actor`, `editor_rename_actor`, `editor_reparent_actor`, `editor_delete_actor`, `editor_set_selection`, `editor_set_static_model`, `editor_set_static_model_material`, `editor_create_box_collider`, `editor_set_box_collider`, `editor_save`, `editor_undo`, `editor_redo`, `editor_set_actor_tag`, `editor_create_collider`, `editor_spawn_prefab`, `editor_create_prefab`, `editor_import_assets`, `editor_import_status` | **yes** |
+| `editor` (session) | `editor_compile`, `editor_open_scene`, `editor_play_mode`, `editor_screenshot`, `editor_camera_screenshot`, `editor_execute_csharp`, `editor_set_viewport`, `editor_focus_actor`, `editor_select_window`, `editor_create_scene`, `editor_load_scene_additive`, `editor_unload_scene`, `editor_save_scene_as` | **yes** |
+| `editor` (objects) | `editor_set_member`, `editor_invoke_method`, `editor_add_script`, `editor_remove_script` | **yes** |
 | `events` | `editor_events`, `editor_wait_for` | **yes** (the bridge host's ring, which also answers during reloads) |
 | `jobs` | `editor_job_start`, `job_status`, `job_wait` (progress notifications) | **yes** for editor jobs |
 | `game` | `game_commands`, `game_command` (commands the game registered with `FlaxMcpBridge.GameCommands`) | **yes** |
+| `batch` | `batch_execute` (several tool calls in one request, in order, stops at the first failure) | as the tools it calls |
 
 `FLAX_TOOLSETS` can restrict which of these toolsets the server registers. The server always includes `server`.
 `FLAX_READ_ONLY` **hides** every mutating tool and gives no error message. If an expected tool is absent, check the
@@ -204,7 +208,7 @@ The full sequences are in [workflows.md](references/workflows.md).
 | `"protocol mismatch ... requires version N"` | The server and the bridge plugin are built from different revisions. | Publish the server (`tools/publish.sh`, `/mcp`). Let the editor reload the plugin. The editor compiles changed sources on its own. |
 | `"did not respond within 5 seconds"` | The snippet or action is too slow. | Make the snippet smaller. Check the state again before you try the call again. |
 | `interrupted_by_reload` | Scripts reloaded while a command ran. The effects of the command are unknown. | Read the state (`editor_get_member`, `editor_events`) before you repeat the command. |
-| `plugin_not_attached` | No plugin attached within 4 s of the request (the reload failed, or the plugin threw). | Run `logs_errors`. Fix the compile error. Run `editor_compile`. |
+| `plugin_not_attached` | No plugin attached within 10 s of the request (the reload failed, or the plugin threw). | Run `logs_errors`. Fix the compile error. Run `editor_compile`. |
 | `job_conflict: job-N ...` | Another editor job runs. | Call `job_wait` for job-N. |
 | `"... (process N) is not running"` | The editor that opened the session exited. | Start the editor. |
 | log: "The bridge host changed: ... takes over" | The host's sources changed. | This is expected. The old host stays loaded until the editor restarts. |
@@ -212,12 +216,12 @@ The full sequences are in [workflows.md](references/workflows.md).
 | `"A content item already exists at ..."` | You create over an existing asset. | Choose a new path, or delete the existing item first. |
 | Unknown tool name | The reference is different from the server. | Regenerate the reference with `scripts/dump_tools.py`. Never improvise a tool name. |
 
-The FlaxMCP-Live `README.md` lists the tools by toolset (57 by default, 59 with code execution). The generated
+The FlaxMCP-Live `README.md` lists the tools by toolset (87 by default, 89 with code execution). The generated
 reference and the live `tools/list` are the authority for parameters.
 
 ## Reference files
 
-- **[references/tools-reference.md](references/tools-reference.md)** — all 59 tools with parameter tables.
+- **[references/tools-reference.md](references/tools-reference.md)** — all 89 tools with parameter tables.
 - **[references/workflows.md](references/workflows.md)** — worked sequences, the `editor_execute_csharp`
   contract, and verified snippets.
 - **`scripts/dump_tools.py`** — regenerates the tool reference from a live server.
