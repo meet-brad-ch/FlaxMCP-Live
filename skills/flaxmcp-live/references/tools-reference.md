@@ -112,7 +112,7 @@ Sets one validated parameter override on an existing MaterialInstance and saves 
 
 ### `content_create_material_transparent`
 
-Creates a transparent surface Material (blend mode Transparent, Lit) through the live Flax Editor, for glass, water or film. Opacity 0 is fully clear. Refraction is the material's Refraction input: 1 bends nothing. Flax applies it as a strong screen distortion: 1.03 already shrinks objects behind a bottle-sized surface to about 40 % of their width, as through thick glass. Use 1.0 for thin glass with something inside (a bottle with liquid), and values above 1 only for a lens effect. The material traces screen-space reflections. Its four values are public parameters named BaseColor, Opacity, Roughness and Refraction, so content_create_material_instance makes variants (a tint, frosted or thicker glass, water) of one material. Paths are relative to Content/ and must end in .flax. No asset may exist at the path.
+Creates a transparent surface Material (blend mode Transparent, Lit) through the live Flax Editor, for glass, water or film. Opacity 0 is fully clear. Refraction is the material's Refraction input: 1 bends nothing. Flax applies it as a strong screen distortion. Even a value of 1.03 shrinks objects behind a bottle-sized surface to about 40 % of their width, as thick glass does. Use 1.0 for thin glass with something inside (a bottle with liquid). Use values above 1 only for a lens effect. The material traces screen-space reflections. Its four values are public parameters: BaseColor, Opacity, Roughness and Refraction. Thus content_create_material_instance makes variants of one material: a tint, frosted or thicker glass, water. Paths are relative to Content/ and must end in .flax. No asset may exist at the path.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -204,7 +204,7 @@ _No parameters._
 
 ### `build_game`
 
-Starts a game build (-build <preset>.<target>, e.g. preset 'Development', target 'Windows') in the background and returns its job at once -- a real build can take minutes. Follow it with job_status or job_wait; the job's result is the build outcome.
+Starts a game build (-build <preset>.<target>, for example preset 'Development', target 'Windows') in the background and returns its job at once. A real build can take minutes. Follow the job with job_status or job_wait. The job's result is the build outcome.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -281,7 +281,7 @@ Returns the local size, center, trigger mode, and actor details for a loaded Box
 
 ### `editor_host_status`
 
-Returns the state of the bridge host, the pipe server that outlives script reloads: its version and start time, the attached plugin generation, attach and detach counts, the editor's memory and garbage collections, and how many old plugin load contexts are still alive (reloads that leak). collect=true runs a full garbage collection first so that count is a measurement; it takes long on a large heap.
+Returns the state of the bridge host, the pipe server that outlives script reloads. The state holds its version and start time, the attached plugin generation, and the attach and detach counts. It also holds the editor's memory and garbage collections, and the count of old plugin load contexts that are still alive. Each of these contexts is a reload that leaks. collect=true runs a full garbage collection first, so that the count is a measurement. On a large heap, the collection takes long.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -536,7 +536,7 @@ Moves a loaded actor to another loaded parent or to a loaded scene root through 
 
 ### `editor_delete_actor`
 
-Deletes a loaded actor through the editor Undo/Redo history. Set deleteDescendants to true to explicitly delete its complete hierarchy; false rejects actors with children.
+Deletes a loaded actor through the editor's Undo/Redo history. Set deleteDescendants to true to delete its complete hierarchy. With false, an actor with children is refused.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -587,7 +587,7 @@ Updates a loaded BoxCollider's local size, center, and trigger mode through Undo
 
 ### `editor_save`
 
-Saves every open scene (including changes made through the API, which the editor does not mark as modified) and all modified content assets in the live Flax Editor. Refused during play mode: a save then would write the play-time scene, with every actor scripts created at run time.
+Saves every open scene and all modified content assets in the live Flax Editor. The save includes changes made through the API, which the editor does not mark as modified. Refused during play mode: a save then would write the play-time scene, with the actors and scripts created at run time.
 
 _No parameters._
 
@@ -609,7 +609,7 @@ Opens a scene in the live Flax Editor and returns after the scene loads. The pat
 
 ### `editor_play_mode`
 
-Controls play mode in the live Flax Editor. Action must be start, stop, pause, or resume. Returns when the editor has reached the requested state (up to 30 seconds, so a heavy scene can load).
+Controls play mode in the live Flax Editor. Action must be start, stop, pause, or resume. Returns after the editor reaches the requested state, within 30 seconds, so that a heavy scene can load.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -668,7 +668,7 @@ Reads a field or property of an actor, or of one of its scripts, by a dotted pat
 
 ### `editor_set_member`
 
-Writes a field or property of an actor or of one of its scripts by a dotted path; a struct on the way is written back. The value is JSON in the member's shape (a number, true, "text", an enum name, {"X":1,"Y":2,"Z":3}). In edit mode it goes through the editor's undo and marks the scene edited (editor_save keeps it); in play mode it lasts until play ends. Returns the value read back.
+Writes a field or property of an actor, or of one of its scripts, by a dotted path. The tool writes back each struct on the path. The value is JSON in the member's shape (a number, true, "text", an enum name, {"X":1,"Y":2,"Z":3}). In edit mode, the write goes through the editor's undo and marks the scene edited, so editor_save keeps it. In play mode, the value lasts until play ends. Returns the value read back.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -679,7 +679,7 @@ Writes a field or property of an actor or of one of its scripts by a dotted path
 
 ### `editor_invoke_method`
 
-Calls a method on the editor's main thread: an instance method of an actor or of one of its scripts (actorId, scriptType), or a static method of a type (typeName). Arguments are a JSON array converted to the parameter types; the overload with that many parameters that accepts them is called. Runs any code the method runs, with the editor's permissions: present only when code execution is allowed.
+Calls a method on the editor's main thread. The method is an instance method of an actor or of one of its scripts (actorId, scriptType). Or it is a static method of a type (typeName). Arguments are a JSON array, converted to the parameter types. The tool calls the overload that has that many parameters and accepts them. Runs any code the method runs, with the editor's permissions: present only when code execution is allowed.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -691,7 +691,7 @@ Calls a method on the editor's main thread: an instance method of an actor or of
 
 ### `editor_add_script`
 
-Adds a script of a type to an actor (nothing when it has one already) and, in edit mode, marks the scene edited so editor_save keeps it. The type is resolved by full or short name in the loaded assemblies.
+Adds a script of a type to an actor. Does nothing when the actor has one already. In edit mode, it marks the scene edited, so editor_save keeps the script. The tool finds the type by its full or short name in the loaded assemblies.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
@@ -703,31 +703,31 @@ Adds a script of a type to an actor (nothing when it has one already) and, in ed
 
 ### `editor_events`
 
-Returns the editor's recorded events after a sequence number, oldest first. Kinds: log (managed log lines only; the engine's native lines such as compiler output stay in the log file), exception, compile_begin, compile_succeeded, compile_failed, reload_begin, reload_end, play_begin, play_end, scene_loaded, scene_load_error, scene_saved, scene_save_error, scene_unloaded. The bridge host keeps the last 4096 events across script reloads; Truncated is true when some after sinceSeq were overwritten. A new HostStartedUtc means the editor restarted and the sequence began again.
+Returns the editor's recorded events after a sequence number, oldest first. The kinds are: log, exception, compile_begin, compile_succeeded, compile_failed, reload_begin, reload_end, play_begin, play_end, scene_loaded, scene_load_error, scene_saved, scene_save_error, scene_unloaded. log holds managed log lines only. The engine's native lines, such as compiler output, stay in the log file. The bridge host keeps the last 4096 events across script reloads. Truncated is true when the host overwrote some events after sinceSeq. A new HostStartedUtc means that the editor restarted and the sequence began again.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
-| `sinceSeq` | integer | - | Only events after this sequence number (LastSeq of an earlier call); 0 for all held. (default: 0) |
-| `kinds` | array? | - | Only these kinds; omit for all. |
+| `sinceSeq` | integer | - | Only events after this sequence number (LastSeq of an earlier call). Use 0 for all held events. (default: 0) |
+| `kinds` | array? | - | Only these kinds. Omit it for all kinds. |
 | `limit` | integer | - | At most this many events, 1 to 500. (default: 100) |
 | `waitSeconds` | number | - | When none match yet, wait up to this long for one, 0 to 2 seconds. (default: 0) |
 
 ### `editor_wait_for`
 
-Waits for the first editor event of a kind (see editor_events), optionally with a text, and returns it. Without sinceSeq it waits for an event after the call; with it, an event already recorded after that number counts. A timeout is a result (TimedOut true), not an error. Example: start play with editor_play_mode, then editor_wait_for kind=log textContains="[Test]" to read a game's answer.
+Waits for the first editor event of a kind (see editor_events), optionally with a text, and returns it. Without sinceSeq, it waits for an event after the call. With sinceSeq, an event recorded after that number also counts. A timeout is a result (TimedOut true), not an error. Example: start play with editor_play_mode, then call editor_wait_for kind=log textContains="[Test]" to read a game's answer.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|
 | `kind` | string | yes | The event kind, e.g. play_begin, reload_end, log. |
 | `textContains` | string? | - | Only an event whose text contains this (ordinal). |
-| `sinceSeq` | integer? | - | Count events after this sequence number; omit to wait for a new one. |
+| `sinceSeq` | integer? | - | Count the events after this sequence number. Omit it to wait for a new event. |
 | `timeoutSeconds` | number | - | How long to wait, up to 600 seconds. (default: 30) |
 
 ## Jobs (long operations)
 
 ### `editor_job_start`
 
-Starts a long editor operation as a job and returns at once. The kinds are compile (compile the scripts and wait until the editor has reloaded and settled), play_start, play_stop, play_pause, play_resume and open_scene (path). Editor jobs run one at a time. A second job while one runs fails with job_conflict, which names the running job. Follow the job with job_wait or job_status. Its result is the result of editor_compile, editor_play_mode or editor_open_scene. Use this tool instead of those tools when the client must not wait, or when it does other work and then checks the job.
+Starts a long editor operation as a job and returns at once. The kinds are compile (compile the scripts and wait until the editor reloads and settles), play_start, play_stop, play_pause, play_resume and open_scene (path). Editor jobs run one at a time. A second job while one runs fails with job_conflict, which names the running job. Follow the job with job_wait or job_status. Its result is the result of editor_compile, editor_play_mode or editor_open_scene. Use this tool instead of those tools when the client must not wait, or when it does other work and then checks the job.
 
 | Param | Type | Req | Notes |
 |---|---|---|---|

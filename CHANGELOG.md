@@ -6,6 +6,10 @@ a minor version adds tools, and a patch version never changes tools. Before 1.0,
 
 ## [Unreleased]
 
+### Changed
+- The descriptions of the older tools are in short sentences without semicolons, as the 1.2.0 tools are. The
+  tools work as before.
+
 ## [1.2.0]
 
 ### Added

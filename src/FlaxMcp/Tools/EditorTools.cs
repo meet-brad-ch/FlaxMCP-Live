@@ -151,8 +151,8 @@ public sealed class EditorTools
 
     [McpServerTool(Name = "editor_delete_actor", UseStructuredContent = true)]
     [Description(
-        "Deletes a loaded actor through the editor Undo/Redo history. " +
-        "Set deleteDescendants to true to explicitly delete its complete hierarchy; false rejects actors with children."
+        "Deletes a loaded actor through the editor's Undo/Redo history. Set deleteDescendants to true to delete " +
+        "its complete hierarchy. With false, an actor with children is refused."
     )]
     public Task<FlaxActorDeletionResult> DeleteActorAsync(
         [Description("Actor GUID from editor_scene_graph.")] string actorId,
@@ -256,9 +256,9 @@ public sealed class EditorTools
 
     [McpServerTool(Name = "editor_save", UseStructuredContent = true)]
     [Description(
-        "Saves every open scene (including changes made through the API, which the editor does not mark as modified) " +
-        "and all modified content assets in the live Flax Editor. Refused during play mode: a save then would write " +
-        "the play-time scene, with every actor scripts created at run time."
+        "Saves every open scene and all modified content assets in the live Flax Editor. The save includes " +
+        "changes made through the API, which the editor does not mark as modified. Refused during play mode: a " +
+        "save then would write the play-time scene, with the actors and scripts created at run time."
     )]
     public Task<FlaxEditorSaveResult> SaveAsync(CancellationToken cancellationToken)
     {
@@ -267,8 +267,8 @@ public sealed class EditorTools
 
     [McpServerTool(Name = "editor_play_mode", UseStructuredContent = true)]
     [Description(
-        "Controls play mode in the live Flax Editor. Action must be start, stop, pause, or resume. " +
-        "Returns when the editor has reached the requested state (up to 30 seconds, so a heavy scene can load)."
+        "Controls play mode in the live Flax Editor. Action must be start, stop, pause, or resume. Returns after " +
+        "the editor reaches the requested state, within 30 seconds, so that a heavy scene can load."
     )]
     public Task<FlaxEditorPlayModeResult> SetPlayModeAsync(
         [Description("Play mode action: start, stop, pause, or resume.")] string action,

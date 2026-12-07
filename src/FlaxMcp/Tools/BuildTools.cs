@@ -56,7 +56,10 @@ public sealed class BuildTools
     }
 
     [McpServerTool(Name = "build_game", ReadOnly = false, UseStructuredContent = true)]
-    [Description("Starts a game build (-build <preset>.<target>, e.g. preset 'Development', target 'Windows') in the background and returns its job at once -- a real build can take minutes. Follow it with job_status or job_wait; the job's result is the build outcome.")]
+    [Description(
+        "Starts a game build (-build <preset>.<target>, for example preset 'Development', target 'Windows') in " +
+        "the background and returns its job at once. A real build can take minutes. Follow the job with " +
+        "job_status or job_wait. The job's result is the build outcome.")]
     public FlaxJobHandle StartBuild(string preset, string target)
     {
         return _jobs.Start("build_game", exclusive: false, async (progress, cancellationToken) =>

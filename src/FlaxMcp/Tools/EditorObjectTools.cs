@@ -81,10 +81,11 @@ public sealed class EditorObjectTools
     /// <exception cref="ArgumentException"><paramref name="actorId"/> or <paramref name="member"/> is empty.</exception>
     [McpServerTool(Name = "editor_set_member", UseStructuredContent = true)]
     [Description(
-        "Writes a field or property of an actor or of one of its scripts by a dotted path; a struct on the way is " +
-        "written back. The value is JSON in the member's shape (a number, true, \"text\", an enum name, " +
-        "{\"X\":1,\"Y\":2,\"Z\":3}). In edit mode it goes through the editor's undo and marks the scene edited " +
-        "(editor_save keeps it); in play mode it lasts until play ends. Returns the value read back."
+        "Writes a field or property of an actor, or of one of its scripts, by a dotted path. The tool writes " +
+        "back each struct on the path. The value is JSON in the member's shape (a number, true, \"text\", an " +
+        "enum name, {\"X\":1,\"Y\":2,\"Z\":3}). In edit mode, the write goes through the editor's undo and marks " +
+        "the scene edited, so editor_save keeps it. In play mode, the value lasts until play ends. Returns the " +
+        "value read back."
     )]
     public Task<FlaxMemberValue> SetMemberAsync(
         [Description("The actor's id.")] string actorId,
@@ -110,10 +111,11 @@ public sealed class EditorObjectTools
     [McpServerTool(Name = "editor_invoke_method", UseStructuredContent = true)]
     [RequiresCodeExecution]
     [Description(
-        "Calls a method on the editor's main thread: an instance method of an actor or of one of its scripts (actorId, " +
-        "scriptType), or a static method of a type (typeName). Arguments are a JSON array converted to the parameter " +
-        "types; the overload with that many parameters that accepts them is called. Runs any code the method runs, " +
-        "with the editor's permissions: present only when code execution is allowed."
+        "Calls a method on the editor's main thread. The method is an instance method of an actor or of one of " +
+        "its scripts (actorId, scriptType). Or it is a static method of a type (typeName). Arguments are a JSON " +
+        "array, converted to the parameter types. The tool calls the overload that has that many parameters and " +
+        "accepts them. Runs any code the method runs, with the editor's permissions: present only when code " +
+        "execution is allowed."
     )]
     public Task<FlaxMethodResult> InvokeMethodAsync(
         [Description("The method's name.")] string method,
@@ -138,8 +140,9 @@ public sealed class EditorObjectTools
     /// <exception cref="ArgumentException"><paramref name="actorId"/> or <paramref name="scriptType"/> is empty.</exception>
     [McpServerTool(Name = "editor_add_script", UseStructuredContent = true)]
     [Description(
-        "Adds a script of a type to an actor (nothing when it has one already) and, in edit mode, marks the scene " +
-        "edited so editor_save keeps it. The type is resolved by full or short name in the loaded assemblies."
+        "Adds a script of a type to an actor. Does nothing when the actor has one already. In edit mode, it " +
+        "marks the scene edited, so editor_save keeps the script. The tool finds the type by its full or short " +
+        "name in the loaded assemblies."
     )]
     public Task<FlaxAddedScript> AddScriptAsync(
         [Description("The actor's id.")] string actorId,

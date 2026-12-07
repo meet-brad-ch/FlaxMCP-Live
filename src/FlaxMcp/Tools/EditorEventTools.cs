@@ -30,16 +30,18 @@ public sealed class EditorEventTools
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="limit"/> or <paramref name="waitSeconds"/> is out of range.</exception>
     [McpServerTool(Name = "editor_events", ReadOnly = true, UseStructuredContent = true)]
     [Description(
-        "Returns the editor's recorded events after a sequence number, oldest first. Kinds: log (managed log lines " +
-        "only; the engine's native lines such as compiler output stay in the log file), exception, compile_begin, " +
-        "compile_succeeded, compile_failed, reload_begin, reload_end, play_begin, play_end, scene_loaded, " +
-        "scene_load_error, scene_saved, scene_save_error, scene_unloaded. The bridge host keeps the last 4096 events " +
-        "across script reloads; Truncated is true when some after sinceSeq were overwritten. A new HostStartedUtc " +
-        "means the editor restarted and the sequence began again."
+        "Returns the editor's recorded events after a sequence number, oldest first. The kinds are: log, " +
+        "exception, compile_begin, compile_succeeded, compile_failed, reload_begin, reload_end, play_begin, " +
+        "play_end, scene_loaded, scene_load_error, scene_saved, scene_save_error, scene_unloaded. log holds " +
+        "managed log lines only. The engine's native lines, such as compiler output, stay in the log file. The " +
+        "bridge host keeps the last 4096 events across script reloads. Truncated is true when the host overwrote " +
+        "some events after sinceSeq. A new HostStartedUtc means that the editor restarted and the sequence began " +
+        "again."
     )]
     public Task<FlaxEditorEventPage> GetEventsAsync(
-        [Description("Only events after this sequence number (LastSeq of an earlier call); 0 for all held.")] long sinceSeq = 0,
-        [Description("Only these kinds; omit for all.")] string[]? kinds = null,
+        [Description(
+            "Only events after this sequence number (LastSeq of an earlier call). Use 0 for all held events.")] long sinceSeq = 0,
+        [Description("Only these kinds. Omit it for all kinds.")] string[]? kinds = null,
         [Description("At most this many events, 1 to 500.")] int limit = 100,
         [Description("When none match yet, wait up to this long for one, 0 to 2 seconds.")] double waitSeconds = 0,
         CancellationToken cancellationToken = default)
@@ -64,14 +66,15 @@ public sealed class EditorEventTools
     [McpServerTool(Name = "editor_wait_for", ReadOnly = true, UseStructuredContent = true)]
     [Description(
         "Waits for the first editor event of a kind (see editor_events), optionally with a text, and returns it. " +
-        "Without sinceSeq it waits for an event after the call; with it, an event already recorded after that number " +
-        "counts. A timeout is a result (TimedOut true), not an error. Example: start play with editor_play_mode, " +
-        "then editor_wait_for kind=log textContains=\"[Test]\" to read a game's answer."
+        "Without sinceSeq, it waits for an event after the call. With sinceSeq, an event recorded after that " +
+        "number also counts. A timeout is a result (TimedOut true), not an error. Example: start play with " +
+        "editor_play_mode, then call editor_wait_for kind=log textContains=\"[Test]\" to read a game's answer."
     )]
     public Task<FlaxEditorEventWait> WaitForAsync(
         [Description("The event kind, e.g. play_begin, reload_end, log.")] string kind,
         [Description("Only an event whose text contains this (ordinal).")] string? textContains = null,
-        [Description("Count events after this sequence number; omit to wait for a new one.")] long? sinceSeq = null,
+        [Description(
+            "Count the events after this sequence number. Omit it to wait for a new event.")] long? sinceSeq = null,
         [Description("How long to wait, up to 600 seconds.")] double timeoutSeconds = 30,
         CancellationToken cancellationToken = default)
     {

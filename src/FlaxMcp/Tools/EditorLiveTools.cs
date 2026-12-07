@@ -83,10 +83,11 @@ public sealed class EditorLiveTools
     /// <returns>The host's state.</returns>
     [McpServerTool(Name = "editor_host_status", ReadOnly = true, UseStructuredContent = true)]
     [Description(
-        "Returns the state of the bridge host, the pipe server that outlives script reloads: its version and start " +
-        "time, the attached plugin generation, attach and detach counts, the editor's memory and garbage collections, " +
-        "and how many old plugin load contexts are still alive (reloads that leak). collect=true runs a full garbage " +
-        "collection first so that count is a measurement; it takes long on a large heap."
+        "Returns the state of the bridge host, the pipe server that outlives script reloads. The state holds its " +
+        "version and start time, the attached plugin generation, and the attach and detach counts. It also holds " +
+        "the editor's memory and garbage collections, and the count of old plugin load contexts that are still " +
+        "alive. Each of these contexts is a reload that leaks. collect=true runs a full garbage collection " +
+        "first, so that the count is a measurement. On a large heap, the collection takes long."
     )]
     public Task<FlaxBridgeHostStatus> GetHostStatusAsync(
         [Description("Run a full garbage collection before counting the old plugin load contexts.")] bool collect = false,

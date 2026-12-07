@@ -33,14 +33,15 @@ public sealed class ContentMaterialTools
     /// <exception cref="McpException">The path is not a .flax path, or a value is out of range.</exception>
     [McpServerTool(Name = "content_create_material_transparent", UseStructuredContent = true)]
     [Description(
-        "Creates a transparent surface Material (blend mode Transparent, Lit) through the live Flax Editor, for glass, " +
-        "water or film. Opacity 0 is fully clear. Refraction is the material's Refraction input: 1 bends nothing. " +
-        "Flax applies it as a strong screen distortion: 1.03 already shrinks objects behind a bottle-sized surface to " +
-        "about 40 % of their width, as through thick glass. Use 1.0 for thin glass with something inside (a bottle " +
-        "with liquid), and values above 1 only for a lens effect. The material traces screen-space reflections. " +
-        "Its four values are public parameters named BaseColor, Opacity, Roughness and Refraction, so " +
-        "content_create_material_instance makes variants (a tint, frosted or thicker glass, water) of one material. " +
-        "Paths are relative to Content/ and must end in .flax. No asset may exist at the path."
+        "Creates a transparent surface Material (blend mode Transparent, Lit) through the live Flax Editor, for " +
+        "glass, water or film. Opacity 0 is fully clear. Refraction is the material's Refraction input: 1 bends " +
+        "nothing. Flax applies it as a strong screen distortion. Even a value of 1.03 shrinks objects behind a " +
+        "bottle-sized surface to about 40 % of their width, as thick glass does. Use 1.0 for thin glass with " +
+        "something inside (a bottle with liquid). Use values above 1 only for a lens effect. The material traces " +
+        "screen-space reflections. Its four values are public parameters: BaseColor, Opacity, Roughness and " +
+        "Refraction. Thus content_create_material_instance makes variants of one material: a tint, frosted or " +
+        "thicker glass, water. Paths are relative to Content/ and must end in .flax. No asset may exist at the " +
+        "path."
     )]
     public Task<FlaxTransparentMaterial> CreateTransparentMaterialAsync(
         [Description("Destination path relative to Content/, ending in .flax.")] string relativePath,
